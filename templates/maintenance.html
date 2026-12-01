@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ settings.maintenance_title }} — QRShield Pro</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body style="display: grid; place-items: center; min-height: 100vh; padding: 20px">
+  <div class="card" style="max-width: 560px; text-align: center; border-color: rgba(245, 158, 11, 0.5)">
+    <div style="font-size: 3.4rem">🚧</div>
+    <span class="badge badge-SUSPICIOUS mt-1">UNDER MAINTENANCE</span>
+    <h1 class="mt-2" style="font-size: 1.65rem">{{ settings.maintenance_title }}</h1>
+    <p class="muted mt-2">{{ settings.maintenance_message }}</p>
+
+    <div style="margin: 20px 0; padding: 12px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border)">
+      <span class="muted">Estimated Recovery Time:</span>
+      <strong style="margin-left: 6px; color: var(--accent)">{{ settings.maintenance_eta }}</strong>
+    </div>
+
+    <div class="flex-gap" style="justify-content: center">
+      <button class="btn btn-primary" onclick="window.location.reload()">🔄 Refresh Status</button>
+      <a href="/admin" class="btn">🔐 Admin Panel</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRShield Safe-Guard Gateway</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🛡️</div>
+        <div>QRShield Safe-Guard Gateway <small>Destination Verification</small></div>
+      </div>
+      <a href="/" class="btn btn-sm">← Back to Scanner</a>
+    </div>
+  </nav>
+
+  <main class="container" style="max-width: 720px; padding-top: 40px">
+    <div class="card">
+      {% if scan.verdict == 'SAFE' %}
+        <span class="badge badge-SAFE">VERIFIED SAFE · SCORE {{ scan.risk_score }}/100</span>
+        <h2 class="mt-2">Taking you to the verified website...</h2>
+        <p class="muted mt-1">No malicious indicators were found for this QR destination.</p>
+      {% else %}
+        <span class="badge badge-SUSPICIOUS">SUSPICIOUS · SCORE {{ scan.risk_score }}/100</span>
+        <h2 class="mt-2" style="color: var(--suspicious)">Caution: Suspicious QR Destination</h2>
+        <p class="muted mt-1">
+          This link triggered warning indicators, though it is not confirmed malicious. You may proceed to the
+          website with caution or return safely.
+        </p>
+      {% endif %}
+
+      <div class="payload-code mt-2">{{ target_url }}</div>
+
+      {% if scan.findings %}
+      <div class="mt-2">
+        <strong style="font-size: 0.88rem">Security Inspection Notes:</strong>
+        <ul style="padding-left: 20px; margin-top: 6px; font-size: 0.86rem">
+          {% for f in scan.findings %}
+          <li style="margin-bottom: 4px">
+            <span class="badge badge-{{ f.severity }}">{{ f.severity }}</span>
+            <strong>{{ f.title }}:</strong> <span class="muted">{{ f.detail }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="flex-gap mt-3">
+        <a href="{{ target_url }}" rel="noopener noreferrer"
+           class="btn {% if scan.verdict == 'SAFE' %}btn-safe{% else %}btn-warn{% endif %}" id="proceedLink">
+          {% if scan.verdict == 'SAFE' %}
+            🚀 Open Website Now
+          {% else %}
+            ⚠️ Proceed to Website (Caution)
+          {% endif %}
+        </a>
+        <a href="/" class="btn">🛡️ Go Back Safely</a>
+      </div>
+
+      {% if scan.verdict == 'SAFE' %}
+      <p class="muted mt-2" id="countdownText">Redirecting automatically in <strong id="secCount">3</strong> seconds...</p>
+      <script>
+        let sec = 3;
+        const el = document.getElementById("secCount");
+        const target = {{ target_url | tojson }};
+        const timer = setInterval(() => {
+          sec -= 1;
+          if (el) el.textContent = sec;
+          if (sec <= 0) {
+            clearInterval(timer);
+            window.location.href = target;
+          }
+        }, 1000);
+      </script>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

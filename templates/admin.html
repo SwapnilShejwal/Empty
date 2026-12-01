@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control Center — QRShield Pro</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div class="brand-badge">⚙️</div>
+        <div>
+          QRShield Admin Center
+          <small>Signed in as {{ admin.username }} ({{ admin.role }})</small>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span class="status-pill {% if settings.maintenance_mode %}warn{% endif %}" id="navMaintBadge">
+          <span class="dot"></span>
+          {% if settings.maintenance_mode %}Maintenance ON{% else %}System Online{% endif %}
+        </span>
+        <a href="/" class="btn btn-sm">🌐 Public Scanner</a>
+        <form method="post" action="/admin/logout" style="display: inline">
+          <button type="submit" class="btn btn-sm btn-danger">Logout</button>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding-top: 24px">
+    <div class="kpi-grid" id="adminKpis">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Scans</div>
+        <div class="kpi-value" id="akTotal">{{ stats.total_scans }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Safe</div>
+        <div class="kpi-value" style="color: var(--safe)" id="akSafe">{{ stats.safe_count }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Suspicious</div>
+        <div class="kpi-value" style="color: var(--suspicious)" id="akSusp">{{ stats.suspicious_count }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Malicious / Blocked</div>
+        <div class="kpi-value" style="color: var(--malicious)" id="akMal">{{ stats.malicious_count }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Threat Rules</div>
+        <div class="kpi-value" style="color: var(--accent)" id="akRules">{{ stats.active_rules }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Open Reports</div>
+        <div class="kpi-value" style="color: var(--suspicious)" id="akReports">{{ stats.open_reports }}</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="settings">🚧 Maintenance &amp; Security Settings</button>
+      <button class="tab-btn" data-tab="rules">🛡️ Blacklist / Whitelist Rules</button>
+      <button class="tab-btn" data-tab="scans">📜 Scan Logs</button>
+      <button class="tab-btn" data-tab="reports">🚨 Incident Reports &amp; IP Logs</button>
+      <button class="tab-btn" data-tab="accounts">👤 Accounts &amp; Audit Log</button>
+    </div>
+
+    <!-- TAB 1: MAINTENANCE & SECURITY SETTINGS -->
+    <section class="tab-panel active" id="tab-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>Under Maintenance Control</span>
+            <span class="badge badge-SUSPICIOUS" id="maintStateLabel">
+              {% if settings.maintenance_mode %}ACTIVE{% else %}OFF{% endif %}
+            </span>
+          </div>
+
+          <div class="switch-row">
+            <div>
+              <strong>Enable Under Maintenance Mode</strong>
+              <div class="muted">Displays maintenance screen to all public users while keeping Admin Panel accessible.</div>
+            </div>
+            <label class="switch danger">
+              <input type="checkbox" id="setMaintMode" {% if settings.maintenance_mode %}checked{% endif %} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group mt-2">
+            <label for="setMaintTitle">Maintenance Title</label>
+            <input type="text" id="setMaintTitle" value="{{ settings.maintenance_title }}" />
+          </div>
+          <div class="form-group">
+            <label for="setMaintMsg">Maintenance Message</label>
+            <textarea id="setMaintMsg" rows="3">{{ settings.maintenance_message }}</textarea>
+          </div>
+          <div class="form-group">
+            <label for="setMaintEta">Estimated Recovery Time (ETA)</label>
+            <input type="text" id="setMaintEta" value="{{ settings.maintenance_eta }}" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Security Engine &amp; Redirect Policies</span></div>
+
+          <div class="grid-2" style="gap: 12px">
+            <div class="form-group">
+              <label for="setSafeMax">Safe Max Risk Score (0–N)</label>
+              <input type="number" id="setSafeMax" min="5" max="70" value="{{ settings.safe_max_score }}" />
+            </div>
+            <div class="form-group">
+              <label for="setSuspMax">Suspicious Max Risk Score</label>
+              <input type="number" id="setSuspMax" min="20" max="95" value="{{ settings.suspicious_max_score }}" />
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <div><strong>Auto-Block Malicious Links &amp; Bounce Back</strong><div class="muted">Redirects fake/malicious links back with alert popup.</div></div>
+            <label class="switch"><input type="checkbox" id="setAutoBlock" {% if settings.auto_block_malicious %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>Allow Suspicious Website Proceed (With Warning)</strong><div class="muted">Shows caution screen before taking user to suspicious site.</div></div>
+            <label class="switch"><input type="checkbox" id="setAllowSusp" {% if settings.allow_suspicious_proceed %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>SSL / TLS Certificate Inspection</strong></div>
+            <label class="switch"><input type="checkbox" id="setTls" {% if settings.enable_tls_check %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>DNS Resolution &amp; Bogon Check</strong></div>
+            <label class="switch"><input type="checkbox" id="setDns" {% if settings.enable_dns_check %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>IP Geolocation &amp; Proxy/VPN Detection</strong></div>
+            <label class="switch"><input type="checkbox" id="setIpGeo" {% if settings.enable_ip_geo_check %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>URL Shortener Unrolling</strong></div>
+            <label class="switch"><input type="checkbox" id="setUnroll" {% if settings.enable_shortener_unroll %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>Homograph / Brand Typosquatting Check</strong></div>
+            <label class="switch"><input type="checkbox" id="setHomograph" {% if settings.enable_homograph_check %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div><strong>UPI / Payment QR Fraud Check</strong></div>
+            <label class="switch"><input type="checkbox" id="setUpi" {% if settings.enable_upi_check %}checked{% endif %} /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex-gap">
+        <button class="btn btn-primary" id="saveSettingsBtn">💾 Save All Settings</button>
+        <span id="settingsSaveStatus" class="muted"></span>
+      </div>
+    </section>
+
+    <!-- TAB 2: BLACKLIST / WHITELIST RULES -->
+    <section class="tab-panel" id="tab-rules">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>Add Threat / Trust Rule</span></div>
+          <div class="form-group">
+            <label for="ruleType">Rule Type</label>
+            <select id="ruleType">
+              <option value="blacklist">Blacklist Domain / Pattern (Block)</option>
+              <option value="whitelist">Whitelist Trusted Domain (Allow)</option>
+              <option value="keyword">Phishing Keyword</option>
+              <option value="tld">Suspicious TLD (e.g. .xyz)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rulePattern">Pattern</label>
+            <input type="text" id="rulePattern" placeholder="e.g. evil-bank.xyz or .tk or refund" />
+          </div>
+          <div class="grid-2" style="gap: 12px">
+            <div class="form-group">
+              <label for="ruleCategory">Category</label>
+              <input type="text" id="ruleCategory" value="Phishing" />
+            </div>
+            <div class="form-group">
+              <label for="rulePoints">Severity Points</label>
+              <input type="number" id="rulePoints" value="85" min="0" max="100" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ruleNotes">Notes</label>
+            <input type="text" id="ruleNotes" placeholder="Reason for rule" />
+          </div>
+          <button class="btn btn-primary" id="addRuleBtn">➕ Add Rule to Database</button>
+          <div id="ruleStatusMsg" class="mt-2 muted"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Active Database Rules</span>
+            <select id="ruleFilter" style="width: auto; padding: 6px 10px">
+              <option value="">All Types</option>
+              <option value="blacklist">Blacklist</option>
+              <option value="whitelist">Whitelist</option>
+              <option value="keyword">Keywords</option>
+              <option value="tld">TLDs</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="max-height: 460px; overflow-y: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Pattern</th>
+                  <th>Pts</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCAN LOGS -->
+    <section class="tab-panel" id="tab-scans">
+      <div class="card">
+        <div class="card-title">
+          <span>QR Scan Logs &amp; Forensics</span>
+          <div class="flex-gap">
+            <input type="text" id="scanSearch" placeholder="Search domain or URL..." style="width: 220px; padding: 7px 10px" />
+            <select id="scanVerdictFilter" style="width: auto; padding: 7px 10px">
+              <option value="">All Verdicts</option>
+              <option value="SAFE">SAFE</option>
+              <option value="SUSPICIOUS">SUSPICIOUS</option>
+              <option value="MALICIOUS">MALICIOUS</option>
+            </select>
+            <button class="btn btn-sm" id="refreshScansBtn">🔄 Refresh</button>
+            <a href="/api/admin/export-scans" class="btn btn-sm btn-primary">⬇️ Export CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Payload / Domain</th>
+                <th>IP</th>
+                <th>Score</th>
+                <th>Verdict</th>
+                <th>Action</th>
+                <th>Quick Tools</th>
+              </tr>
+            </thead>
+            <tbody id="adminScansBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: INCIDENT REPORTS & IP CHECKS -->
+    <section class="tab-panel" id="tab-reports">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>User-Submitted Fake QR Reports</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Payload</th>
+                  <th>Details</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>IP Address Check History</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>IP</th>
+                  <th>Geo / ISP</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="adminIpBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ACCOUNTS & AUDIT LOG -->
+    <section class="tab-panel" id="tab-accounts">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>Change Your Admin Password</span></div>
+          <div class="form-group">
+            <label for="curPw">Current Password</label>
+            <input type="password" id="curPw" />
+          </div>
+          <div class="form-group">
+            <label for="newPw">New Password (min 6 chars)</label>
+            <input type="password" id="newPw" />
+          </div>
+          <button class="btn btn-primary" id="changePwBtn">Update Password</button>
+          <div id="pwStatus" class="mt-2 muted"></div>
+
+          <hr style="border-color: var(--border); margin: 22px 0" />
+
+          <div class="card-title"><span>Create Additional Admin / Analyst</span></div>
+          <div class="form-group">
+            <label for="newAdminUser">Username</label>
+            <input type="text" id="newAdminUser" placeholder="analyst1" />
+          </div>
+          <div class="form-group">
+            <label for="newAdminPw">Password</label>
+            <input type="password" id="newAdminPw" />
+          </div>
+          <div class="form-group">
+            <label for="newAdminRole">Role</label>
+            <select id="newAdminRole">
+              <option value="analyst">Security Analyst</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
+          </div>
+          <button class="btn" id="createAdminBtn">➕ Create User</button>
+          <div id="createAdminStatus" class="mt-2 muted"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Admin Activity Audit Log</span></div>
+          <div class="table-wrap" style="max-height: 520px; overflow-y: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Admin</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scan Details Modal -->
+  <div class="modal-backdrop" id="scanDetailModal">
+    <div class="modal-card warn-modal" style="border-color: var(--accent)">
+      <div class="card-title">
+        <span>Scan Forensics Details</span>
+        <button class="btn btn-sm" id="closeDetailModal">Close</button>
+      </div>
+      <div id="scanDetailContent"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

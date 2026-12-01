@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRShield Pro — Fake QR Code Detection & Cyber Security Suite</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🛡️</div>
+        <div>
+          QRShield Pro
+          <small>Fake QR Detection &amp; Threat Intelligence</small>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span class="status-pill">
+          <span class="dot"></span>
+          Protection Active
+        </span>
+        <a href="/admin" class="btn btn-sm">🔐 Admin Panel</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Fake QR Code &amp; Link Security Analyzer</h1>
+          <p>
+            Scan QR images or live camera feeds before opening links. Safe &amp; suspicious links are guided through
+            our Safe-Guard Gateway; fake or malicious links are automatically blocked and bounced back with an alert.
+          </p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Scans</div>
+          <div class="kpi-value" id="kpiTotal">{{ stats.total_scans }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Verified Safe</div>
+          <div class="kpi-value" style="color: var(--safe)" id="kpiSafe">{{ stats.safe_count }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Suspicious Warned</div>
+          <div class="kpi-value" style="color: var(--suspicious)" id="kpiSuspicious">{{ stats.suspicious_count }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Malicious Blocked</div>
+          <div class="kpi-value" style="color: var(--malicious)" id="kpiMalicious">{{ stats.malicious_count }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">IP Checks</div>
+          <div class="kpi-value" style="color: var(--accent)" id="kpiIps">{{ stats.total_ip_checks }}</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="scanner">📷 QR Code Check</button>
+      <button class="tab-btn" data-tab="ipchecker">🌐 IP Address Checker</button>
+      <button class="tab-btn" data-tab="generator">⚙️ QR Generator</button>
+      <button class="tab-btn" data-tab="report">🚨 Report Fake QR</button>
+      <button class="tab-btn" data-tab="history">📊 Recent Activity &amp; Rules</button>
+    </div>
+
+    <!-- TAB 1: QR CODE CHECK -->
+    <section class="tab-panel active" id="tab-scanner">
+      <div class="grid-2">
+        <!-- Left: Image Upload & Webcam -->
+        <div class="card">
+          <div class="card-title">
+            <span>Upload QR Image or Live Camera</span>
+            <span class="badge badge-INFO">OpenCV Multi-Stage</span>
+          </div>
+
+          <div class="dropzone" id="qrDropzone">
+            <input type="file" id="qrFileInput" accept="image/*" hidden />
+            <div style="font-size: 2rem">📤</div>
+            <div style="font-weight: 700; margin-top: 6px">Click or Drag &amp; Drop QR Image</div>
+            <div class="muted">Supports PNG, JPG, WEBP (up to 10 MB)</div>
+          </div>
+
+          <div class="mt-3">
+            <div class="card-title" style="margin-bottom: 8px">
+              <span>Live Webcam QR Scanner</span>
+              <div class="flex-gap">
+                <button class="btn btn-primary btn-sm" id="startCamBtn">Start Camera</button>
+                <button class="btn btn-sm" id="stopCamBtn" style="display: none">Stop</button>
+              </div>
+            </div>
+            <div class="camera-box" id="cameraBox">
+              <video id="camVideo" autoplay playsinline muted style="display: none"></video>
+              <canvas id="camCanvas" hidden></canvas>
+              <div class="scan-laser"></div>
+              <div id="camPlaceholder" class="muted" style="padding: 20px; text-align: center">
+                Camera is idle. Click <strong>Start Camera</strong> to scan a QR code live.
+              </div>
+            </div>
+            <div id="camStatus" class="muted mt-1"></div>
+          </div>
+        </div>
+
+        <!-- Right: URL / Payload Manual Check + Demo Presets -->
+        <div class="card">
+          <div class="card-title">
+            <span>Inspect URL or Raw QR Payload</span>
+            <span class="badge badge-INFO">Zero-Click Sandbox</span>
+          </div>
+
+          <div class="form-group">
+            <label for="payloadInput">Enter URL, UPI string, or QR text payload</label>
+            <textarea id="payloadInput" rows="3" placeholder="e.g. https://example.com or http://192.168.1.10/login"></textarea>
+          </div>
+          <button class="btn btn-primary" id="analyzePayloadBtn" style="width: 100%">
+            🔍 Analyze Security Risk
+          </button>
+
+          <div class="mt-3">
+            <label>Quick Security Test Cases (Click to Load &amp; Scan):</label>
+            <div class="preset-row">
+              <button class="chip" data-preset="https://www.google.com">✅ Safe (Google)</button>
+              <button class="chip" data-preset="http://bit.ly/3xDemoLink">⚠️ Suspicious (Shortener)</button>
+              <button class="chip" data-preset="http://192.168.1.50/sbi-kyc-login/verify">🛑 Malicious (Raw IP Phish)</button>
+              <button class="chip" data-preset="https://paypa1-verify.xyz/login">🛑 Homograph / Lookalike</button>
+              <button class="chip" data-preset="upi://pay?pa=refund99@ybl&pn=ClaimPrize&am=4999&tn=LotteryRefund">🛑 Fake UPI Refund</button>
+            </div>
+          </div>
+
+          <div class="mt-3" style="padding: 12px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border)">
+            <div style="font-weight: 700; font-size: 0.86rem; margin-bottom: 4px">How Link Guard Works:</div>
+            <ul class="muted" style="padding-left: 18px; font-size: 0.82rem">
+              <li><strong style="color: var(--safe)">SAFE (0–{{ settings.safe_max_score }}):</strong> Verified clean &amp; opens destination safely.</li>
+              <li><strong style="color: var(--suspicious)">SUSPICIOUS ({{ settings.safe_max_score + 1 }}–{{ settings.suspicious_max_score }}):</strong> Shows caution warning and lets you proceed to the website.</li>
+              <li><strong style="color: var(--malicious)">MALICIOUS ({{ settings.suspicious_max_score + 1 }}–100):</strong> Blocks navigation and brings you back with a Security Alert Popup.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan Result Container -->
+      <div id="scanResultArea"></div>
+    </section>
+
+    <!-- TAB 2: IP ADDRESS CHECKER -->
+    <section class="tab-panel" id="tab-ipchecker">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>IP Address &amp; Host Reputation Checker</span>
+            <span class="badge badge-INFO">Geo + DNS + Blacklist</span>
+          </div>
+          <div class="form-group">
+            <label for="ipTargetInput">Enter IPv4, IPv6, Domain, or URL</label>
+            <input type="text" id="ipTargetInput" placeholder="e.g. 8.8.8.8, 192.168.1.1, or evil-site.example" />
+          </div>
+          <div class="flex-gap">
+            <button class="btn btn-primary" id="checkIpBtn">🔎 Check IP / Host</button>
+            <button class="chip ip-preset" data-ip="8.8.8.8">8.8.8.8 (Public DNS)</button>
+            <button class="chip ip-preset" data-ip="192.168.1.1">192.168.1.1 (Private IP)</button>
+            <button class="chip ip-preset" data-ip="evil-site.example">evil-site.example</button>
+          </div>
+          <div id="ipResultArea" class="mt-3"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Recent IP Lookups (Database)</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Resolved IP</th>
+                  <th>Location / ISP</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="ipHistoryBody">
+                {% for item in recent_ips %}
+                <tr>
+                  <td><code>{{ item.target_input }}</code></td>
+                  <td><code>{{ item.resolved_ip }}</code></td>
+                  <td>{{ item.country }} · {{ item.isp }}</td>
+                  <td><span class="badge badge-{{ item.verdict }}">{{ item.verdict }} ({{ item.risk_score }})</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="muted">No IP checks recorded yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: QR GENERATOR -->
+    <section class="tab-panel" id="tab-generator">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>Generate Test / Custom QR Code</span></div>
+          <div class="form-group">
+            <label for="genPayload">URL, UPI, or Text to Encode</label>
+            <input type="text" id="genPayload" value="https://www.google.com" />
+          </div>
+          <div class="flex-gap">
+            <button class="btn btn-primary" id="generateQrBtn">Generate QR Image</button>
+            <button class="btn" id="scanGeneratedBtn">Scan Generated Payload</button>
+          </div>
+        </div>
+        <div class="card" style="text-align: center">
+          <div class="card-title"><span>QR Preview</span></div>
+          <img id="genQrImg" src="/api/qr-generate?payload=https%3A%2F%2Fwww.google.com" alt="Generated QR"
+               style="max-width: 240px; border-radius: 12px; background: #fff; padding: 8px;" />
+          <div class="mt-2">
+            <a id="genDownloadLink" href="/api/qr-generate?payload=https%3A%2F%2Fwww.google.com" download="qrshield-code.png" class="btn btn-sm">
+              ⬇️ Download PNG
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORT FAKE QR -->
+    <section class="tab-panel" id="tab-report">
+      <div class="card" style="max-width: 680px">
+        <div class="card-title"><span>Report a Fake or Suspicious QR Code</span></div>
+        <p class="muted mb-2">
+          Submitted threats go directly into the Admin Panel Incident Queue so administrators can review and blacklist them globally.
+        </p>
+        <div class="form-group">
+          <label for="repPayload">QR URL or Decoded Payload *</label>
+          <input type="text" id="repPayload" placeholder="https://scam-site.xyz/kyc" />
+        </div>
+        <div class="form-group">
+          <label for="repDesc">Where did you find it / What happened?</label>
+          <textarea id="repDesc" rows="3" placeholder="e.g. Pasted over parking meter QR code / Fake refund link"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="repEmail">Your Email (Optional)</label>
+          <input type="email" id="repEmail" placeholder="name@example.com" />
+        </div>
+        <button class="btn btn-danger" id="submitReportBtn">🚨 Submit Threat Report</button>
+        <div id="reportStatus" class="mt-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: RECENT SCANS & SECURITY INFO -->
+    <section class="tab-panel" id="tab-history">
+      <div class="card">
+        <div class="card-title">
+          <span>Recent QR Scan Logs</span>
+          <a href="/admin" class="btn btn-sm">Manage All in Admin Panel →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Type</th>
+                <th>Payload</th>
+                <th>Risk Score</th>
+                <th>Verdict</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="recentScansBody">
+              {% for s in recent_scans %}
+              <tr>
+                <td class="muted">{{ s.created_at }}</td>
+                <td>{{ s.payload_type }}</td>
+                <td style="max-width: 320px; word-break: break-all"><code>{{ s.raw_payload }}</code></td>
+                <td><strong>{{ s.risk_score }}/100</strong></td>
+                <td><span class="badge badge-{{ s.verdict }}">{{ s.verdict }}</span></td>
+                <td class="muted">{{ s.action_taken }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="muted">No scans recorded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SECURITY ALERT POPUP MODAL (Malicious Bounce-Back / Immediate Block) -->
+  <div class="modal-backdrop {% if blocked_scan %}open{% endif %}" id="alertModal">
+    <div class="modal-card" id="alertModalCard">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px">
+        <div style="font-size: 2.2rem">🛑</div>
+        <div>
+          <h2 style="color: var(--malicious); font-size: 1.25rem" id="modalTitle">
+            FAKE / MALICIOUS LINK BLOCKED!
+          </h2>
+          <div class="muted" id="modalSubtitle">
+            You were safely brought back from a dangerous link before any harm could occur.
+          </div>
+        </div>
+      </div>
+
+      <div class="payload-code" id="modalPayload">
+        {% if blocked_scan %}{{ blocked_scan.raw_payload }}{% endif %}
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0">
+        <span class="badge badge-MALICIOUS" id="modalScoreBadge">
+          {% if blocked_scan %}RISK SCORE: {{ blocked_scan.risk_score }}/100{% else %}HIGH RISK{% endif %}
+        </span>
+        <span class="muted" id="modalDomain">
+          {% if blocked_scan and blocked_scan.domain %}Host: {{ blocked_scan.domain }}{% endif %}
+        </span>
+      </div>
+
+      <div style="margin-top: 12px">
+        <strong style="font-size: 0.88rem">Why this QR was blocked:</strong>
+        <ul id="modalReasons" style="margin-top: 6px; padding-left: 18px; font-size: 0.86rem; color: #fecaca">
+          {% if blocked_scan %}
+            {% for f in blocked_scan.findings %}
+              <li><strong>{{ f.title }}:</strong> {{ f.detail }}</li>
+            {% endfor %}
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="flex-gap mt-3" style="justify-content: flex-end">
+        <button class="btn btn-sm" id="modalReportBtn">🚨 Report to Admin</button>
+        <button class="btn btn-danger" id="closeAlertModalBtn">✅ Stay Safe &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    QRShield Pro · Defense-in-Depth Fake QR Code Detection System · SQLite + OpenCV + Live Threat Guard
+  </footer>
+
+  <script src="/static/js/scanner.js"></script>
+</body>
+</html>
